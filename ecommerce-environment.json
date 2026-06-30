@@ -1,0 +1,26 @@
+{
+  "id": "c1d2e3f4-1234-5678-9abc-def012345678",
+  "name": "E-commerce Environment",
+  "values": [
+    {
+      "key": "base_url",
+      "value": "https://fakestoreapi.com",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "sample_product_id",
+      "value": "1",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "sample_category",
+      "value": "electronics",
+      "type": "default",
+      "enabled": true
+    }
+  ],
+  "_postman_variable_scope": "environment",
+  "_postman_exported_using": "Postman"
+}

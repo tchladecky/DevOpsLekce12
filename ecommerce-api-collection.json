@@ -1,0 +1,630 @@
+{
+  "info": {
+    "_postman_id": "b2e7c4a1-9d3f-4e8a-a1c2-6f5e7d8b9a01",
+    "name": "E-commerce API (FakeStore)",
+    "description": "Postman kolekce pro testování e-commerce API postaveného na https://fakestoreapi.com.\n\nKolekce pokrývá produkty, košíky a uživatele. Každý request obsahuje testy ověřující status kód, response time (< 2000 ms), JSON strukturu, datové typy a business logiku.\n\nVšechny requesty používají proměnnou {{base_url}} z prostředí 'E-commerce Environment'.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Globální pre-request skript pro celou kolekci",
+          "// Zajistí, že base_url je vždy nastavená (fallback, pokud chybí v prostředí)",
+          "if (!pm.environment.get('base_url') && !pm.collectionVariables.get('base_url')) {",
+          "    pm.collectionVariables.set('base_url', 'https://fakestoreapi.com');",
+          "}"
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Globální test platný pro každý request v kolekci",
+          "pm.test('Response time je menší než 2000 ms', function () {",
+          "    pm.expect(pm.response.responseTime).to.be.below(2000);",
+          "});"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "https://fakestoreapi.com",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Products",
+      "item": [
+        {
+          "name": "GET všechny produkty",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status kód je 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "let products = pm.response.json();",
+                  "",
+                  "pm.test('Odpověď je neprázdné pole produktů', function () {",
+                  "    pm.expect(products).to.be.an('array');",
+                  "    pm.expect(products.length).to.be.above(0);",
+                  "});",
+                  "",
+                  "pm.test('JSON struktura: každý produkt má povinná pole', function () {",
+                  "    products.forEach(function (p) {",
+                  "        pm.expect(p).to.have.all.keys('id', 'title', 'price', 'description', 'category', 'image', 'rating');",
+                  "    });",
+                  "});",
+                  "",
+                  "pm.test('Datové typy: id je number, title je string, price je number', function () {",
+                  "    products.forEach(function (p) {",
+                  "        pm.expect(p.id).to.be.a('number');",
+                  "        pm.expect(p.title).to.be.a('string');",
+                  "        pm.expect(p.price).to.be.a('number');",
+                  "    });",
+                  "});",
+                  "",
+                  "pm.test('Business logic: cena každého produktu je > 0', function () {",
+                  "    products.forEach(function (p) {",
+                  "        pm.expect(p.price, 'cena produktu ' + p.id).to.be.above(0);",
+                  "    });",
+                  "});",
+                  "",
+                  "// Uložíme id prvního produktu pro navazující requesty",
+                  "if (products.length > 0) {",
+                  "    pm.environment.set('sample_product_id', products[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/products",
+              "host": ["{{base_url}}"],
+              "path": ["products"]
+            },
+            "description": "Získání všech produktů."
+          },
+          "response": []
+        },
+        {
+          "name": "GET produkt podle ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status kód je 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "let product = pm.response.json();",
+                  "",
+                  "pm.test('JSON struktura: produkt obsahuje očekávaná pole', function () {",
+                  "    pm.expect(product).to.have.property('id');",
+                  "    pm.expect(product).to.have.property('title');",
+                  "    pm.expect(product).to.have.property('price');",
+                  "    pm.expect(product).to.have.property('category');",
+                  "    pm.expect(product).to.have.property('rating');",
+                  "});",
+                  "",
+                  "pm.test('Datové typy odpovídají', function () {",
+                  "    pm.expect(product.id).to.be.a('number');",
+                  "    pm.expect(product.title).to.be.a('string');",
+                  "    pm.expect(product.price).to.be.a('number');",
+                  "    pm.expect(product.rating).to.be.an('object');",
+                  "    pm.expect(product.rating.rate).to.be.a('number');",
+                  "});",
+                  "",
+                  "pm.test('Business logic: cena > 0 a hodnocení 0–5', function () {",
+                  "    pm.expect(product.price).to.be.above(0);",
+                  "    pm.expect(product.rating.rate).to.be.within(0, 5);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/products/{{sample_product_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["products", "{{sample_product_id}}"]
+            },
+            "description": "Získání konkrétního produktu podle ID. ID se bere z proměnné nastavené předchozím requestem (fallback 1 je v prostředí)."
+          },
+          "response": []
+        },
+        {
+          "name": "GET kategorie produktů",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status kód je 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "let categories = pm.response.json();",
+                  "",
+                  "pm.test('JSON struktura: odpověď je neprázdné pole', function () {",
+                  "    pm.expect(categories).to.be.an('array');",
+                  "    pm.expect(categories.length).to.be.above(0);",
+                  "});",
+                  "",
+                  "pm.test('Datové typy: každá kategorie je string', function () {",
+                  "    categories.forEach(function (c) {",
+                  "        pm.expect(c).to.be.a('string');",
+                  "    });",
+                  "});",
+                  "",
+                  "// Uložíme první kategorii pro navazující request",
+                  "if (categories.length > 0) {",
+                  "    pm.environment.set('sample_category', categories[0]);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/products/categories",
+              "host": ["{{base_url}}"],
+              "path": ["products", "categories"]
+            },
+            "description": "Získání seznamu kategorií produktů."
+          },
+          "response": []
+        },
+        {
+          "name": "GET produkty podle kategorie",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status kód je 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "let products = pm.response.json();",
+                  "let expectedCategory = pm.environment.get('sample_category');",
+                  "",
+                  "pm.test('JSON struktura: odpověď je pole', function () {",
+                  "    pm.expect(products).to.be.an('array');",
+                  "});",
+                  "",
+                  "pm.test('Business logic: všechny produkty patří do dotázané kategorie', function () {",
+                  "    products.forEach(function (p) {",
+                  "        pm.expect(p.category).to.eql(expectedCategory);",
+                  "    });",
+                  "});",
+                  "",
+                  "pm.test('Business logic: cena každého produktu > 0', function () {",
+                  "    products.forEach(function (p) {",
+                  "        pm.expect(p.price).to.be.above(0);",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/products/category/{{sample_category}}",
+              "host": ["{{base_url}}"],
+              "path": ["products", "category", "{{sample_category}}"]
+            },
+            "description": "Získání produktů podle kategorie. Kategorie pochází z requestu 'GET kategorie produktů'."
+          },
+          "response": []
+        },
+        {
+          "name": "POST vytvoření produktu",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Pre-request skript: generování náhodných testovacích dat produktu",
+                  "let randomNum = Math.floor(Math.random() * 100000);",
+                  "let price = (Math.random() * 500 + 1).toFixed(2); // vždy > 0",
+                  "",
+                  "pm.environment.set('new_product_title', 'Test Produkt ' + randomNum);",
+                  "pm.environment.set('new_product_price', price);",
+                  "pm.environment.set('new_product_category', 'electronics');",
+                  "",
+                  "console.log('Generuji produkt: Test Produkt ' + randomNum + ' za cenu ' + price);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status kód je 200 nebo 201', function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "",
+                  "let created = pm.response.json();",
+                  "",
+                  "pm.test('JSON struktura: odpověď obsahuje id', function () {",
+                  "    pm.expect(created).to.have.property('id');",
+                  "});",
+                  "",
+                  "pm.test('Datové typy: id je number', function () {",
+                  "    pm.expect(created.id).to.be.a('number');",
+                  "});",
+                  "",
+                  "pm.test('Business logic: vytvořený produkt odpovídá poslaným datům', function () {",
+                  "    pm.expect(created.title).to.eql(pm.environment.get('new_product_title'));",
+                  "    pm.expect(Number(created.price)).to.eql(Number(pm.environment.get('new_product_price')));",
+                  "    pm.expect(Number(created.price)).to.be.above(0);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"title\": \"{{new_product_title}}\",\n    \"price\": {{new_product_price}},\n    \"description\": \"Produkt vygenerovaný v rámci automatického testu\",\n    \"image\": \"https://i.pravatar.cc\",\n    \"category\": \"{{new_product_category}}\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/products",
+              "host": ["{{base_url}}"],
+              "path": ["products"]
+            },
+            "description": "Vytvoření nového produktu. Data jsou generována pre-request skriptem."
+          },
+          "response": []
+        },
+        {
+          "name": "PUT aktualizace produktu",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Pre-request skript: generování aktualizovaných dat",
+                  "let randomNum = Math.floor(Math.random() * 100000);",
+                  "let price = (Math.random() * 500 + 1).toFixed(2);",
+                  "",
+                  "pm.environment.set('upd_product_title', 'Upravený produkt ' + randomNum);",
+                  "pm.environment.set('upd_product_price', price);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status kód je 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "let updated = pm.response.json();",
+                  "",
+                  "pm.test('JSON struktura: odpověď obsahuje id a title', function () {",
+                  "    pm.expect(updated).to.have.property('id');",
+                  "    pm.expect(updated).to.have.property('title');",
+                  "});",
+                  "",
+                  "pm.test('Business logic: aktualizovaná data odpovídají', function () {",
+                  "    pm.expect(updated.title).to.eql(pm.environment.get('upd_product_title'));",
+                  "    pm.expect(Number(updated.price)).to.be.above(0);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"title\": \"{{upd_product_title}}\",\n    \"price\": {{upd_product_price}},\n    \"description\": \"Aktualizovaný popis\",\n    \"image\": \"https://i.pravatar.cc\",\n    \"category\": \"electronics\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/products/{{sample_product_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["products", "{{sample_product_id}}"]
+            },
+            "description": "Aktualizace existujícího produktu podle ID."
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE produkt",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status kód je 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('JSON struktura: odpověď obsahuje smazaný produkt s id', function () {",
+                  "    let body = pm.response.json();",
+                  "    pm.expect(body).to.have.property('id');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/products/{{sample_product_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["products", "{{sample_product_id}}"]
+            },
+            "description": "Smazání produktu podle ID."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Carts",
+      "item": [
+        {
+          "name": "GET všechny košíky",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status kód je 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "let carts = pm.response.json();",
+                  "",
+                  "pm.test('JSON struktura: odpověď je neprázdné pole košíků', function () {",
+                  "    pm.expect(carts).to.be.an('array');",
+                  "    pm.expect(carts.length).to.be.above(0);",
+                  "});",
+                  "",
+                  "pm.test('JSON struktura: každý košík má id, userId a products', function () {",
+                  "    carts.forEach(function (c) {",
+                  "        pm.expect(c).to.have.property('id');",
+                  "        pm.expect(c).to.have.property('userId');",
+                  "        pm.expect(c).to.have.property('products');",
+                  "        pm.expect(c.products).to.be.an('array');",
+                  "    });",
+                  "});",
+                  "",
+                  "pm.test('Datové typy: id a userId jsou number', function () {",
+                  "    carts.forEach(function (c) {",
+                  "        pm.expect(c.id).to.be.a('number');",
+                  "        pm.expect(c.userId).to.be.a('number');",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/carts",
+              "host": ["{{base_url}}"],
+              "path": ["carts"]
+            },
+            "description": "Získání všech košíků."
+          },
+          "response": []
+        },
+        {
+          "name": "POST vytvoření košíku",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Pre-request skript: generování dat košíku",
+                  "pm.environment.set('cart_user_id', Math.floor(Math.random() * 10) + 1);",
+                  "pm.environment.set('cart_product_id', Math.floor(Math.random() * 20) + 1);",
+                  "pm.environment.set('cart_quantity', Math.floor(Math.random() * 5) + 1);",
+                  "pm.environment.set('cart_date', new Date().toISOString().split('T')[0]);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status kód je 200 nebo 201', function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "",
+                  "let cart = pm.response.json();",
+                  "",
+                  "pm.test('JSON struktura: odpověď obsahuje id', function () {",
+                  "    pm.expect(cart).to.have.property('id');",
+                  "});",
+                  "",
+                  "pm.test('Datové typy: id je number', function () {",
+                  "    pm.expect(cart.id).to.be.a('number');",
+                  "});",
+                  "",
+                  "pm.test('Business logic: userId odpovídá poslaným datům', function () {",
+                  "    pm.expect(Number(cart.userId)).to.eql(Number(pm.environment.get('cart_user_id')));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"userId\": {{cart_user_id}},\n    \"date\": \"{{cart_date}}\",\n    \"products\": [\n        { \"productId\": {{cart_product_id}}, \"quantity\": {{cart_quantity}} }\n    ]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/carts",
+              "host": ["{{base_url}}"],
+              "path": ["carts"]
+            },
+            "description": "Vytvoření nového košíku. Data generuje pre-request skript."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Users",
+      "item": [
+        {
+          "name": "GET všichni uživatelé",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status kód je 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "let users = pm.response.json();",
+                  "",
+                  "pm.test('JSON struktura: odpověď je neprázdné pole uživatelů', function () {",
+                  "    pm.expect(users).to.be.an('array');",
+                  "    pm.expect(users.length).to.be.above(0);",
+                  "});",
+                  "",
+                  "pm.test('JSON struktura: každý uživatel má email a username', function () {",
+                  "    users.forEach(function (u) {",
+                  "        pm.expect(u).to.have.property('email');",
+                  "        pm.expect(u).to.have.property('username');",
+                  "    });",
+                  "});",
+                  "",
+                  "pm.test('Datové typy a business logic: email je string a obsahuje @', function () {",
+                  "    users.forEach(function (u) {",
+                  "        pm.expect(u.email).to.be.a('string');",
+                  "        pm.expect(u.email).to.include('@');",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/users",
+              "host": ["{{base_url}}"],
+              "path": ["users"]
+            },
+            "description": "Získání všech uživatelů."
+          },
+          "response": []
+        },
+        {
+          "name": "POST vytvoření uživatele",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Pre-request skript: generování dat uživatele",
+                  "let randomNum = Math.floor(Math.random() * 100000);",
+                  "pm.environment.set('new_user_email', 'test' + randomNum + '@example.com');",
+                  "pm.environment.set('new_user_username', 'user_' + randomNum);",
+                  "pm.environment.set('new_user_password', 'Heslo' + randomNum + '!');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status kód je 200 nebo 201', function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "",
+                  "let user = pm.response.json();",
+                  "",
+                  "pm.test('JSON struktura: odpověď obsahuje id', function () {",
+                  "    pm.expect(user).to.have.property('id');",
+                  "});",
+                  "",
+                  "pm.test('Datové typy: id je number', function () {",
+                  "    pm.expect(user.id).to.be.a('number');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"email\": \"{{new_user_email}}\",\n    \"username\": \"{{new_user_username}}\",\n    \"password\": \"{{new_user_password}}\",\n    \"name\": {\n        \"firstname\": \"Jan\",\n        \"lastname\": \"Novák\"\n    },\n    \"address\": {\n        \"city\": \"Ostrava\",\n        \"street\": \"Hlavní\",\n        \"number\": 1,\n        \"zipcode\": \"70030\",\n        \"geolocation\": { \"lat\": \"49.82\", \"long\": \"18.26\" }\n    },\n    \"phone\": \"123456789\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/users",
+              "host": ["{{base_url}}"],
+              "path": ["users"]
+            },
+            "description": "Vytvoření nového uživatele. Data generuje pre-request skript."
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

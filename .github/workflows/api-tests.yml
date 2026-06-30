@@ -1,0 +1,41 @@
+name: API Tests (Newman)
+
+# Spustí se při push a pull requestu do hlavní větve a lze ho spustit i ručně.
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  newman:
+    name: Run Postman collection with Newman
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repozitáře
+        uses: actions/checkout@v6
+
+      - name: Nastavení Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '20'
+
+      - name: Instalace Newmanu a HTML reporteru
+        run: npm install -g newman newman-reporter-htmlextra
+
+      - name: Spuštění testů přes Newman
+        run: |
+          newman run ecommerce-api-collection.json \
+            -e ecommerce-environment.json \
+            --reporters cli,htmlextra,junit \
+            --reporter-htmlextra-export newman/report.html \
+            --reporter-junit-export newman/report.xml
+
+      - name: Upload reportů jako artefakt
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: newman-report
+          path: newman/
