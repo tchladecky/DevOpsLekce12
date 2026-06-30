@@ -29,6 +29,7 @@ jobs:
         run: |
           newman run ecommerce-api-collection.json \
             -e ecommerce-environment.json \
+            --header "User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36" \
             --reporters cli,htmlextra,junit \
             --reporter-htmlextra-export newman/report.html \
             --reporter-junit-export newman/report.xml
