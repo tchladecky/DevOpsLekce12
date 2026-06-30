@@ -15,7 +15,14 @@
           "// Zajistí, že base_url je vždy nastavená (fallback, pokud chybí v prostředí)",
           "if (!pm.environment.get('base_url') && !pm.collectionVariables.get('base_url')) {",
           "    pm.collectionVariables.set('base_url', 'https://fakestoreapi.com');",
-          "}"
+          "}",
+          "",
+          "// Nastaví hlavičku User-Agent prohlížeče u každého requestu.",
+          "// FakeStore API běží za Cloudflare a bez této hlavičky vrací 403 (Bot Fight Mode).",
+          "pm.request.headers.upsert({",
+          "    key: 'User-Agent',",
+          "    value: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'",
+          "});"
         ]
       }
     },

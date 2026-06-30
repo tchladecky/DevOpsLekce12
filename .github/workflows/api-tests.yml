@@ -20,7 +20,7 @@ jobs:
       - name: Nastavení Node.js
         uses: actions/setup-node@v6
         with:
-          node-version: '20'
+          node-version: '24'
 
       - name: Instalace Newmanu a HTML reporteru
         run: npm install -g newman newman-reporter-htmlextra
@@ -29,7 +29,6 @@ jobs:
         run: |
           newman run ecommerce-api-collection.json \
             -e ecommerce-environment.json \
-            --header "User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36" \
             --reporters cli,htmlextra,junit \
             --reporter-htmlextra-export newman/report.html \
             --reporter-junit-export newman/report.xml
